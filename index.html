@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>精密会心计算器 v31.1</title>
+    <style>
+        :root {
+            --bg-a: #edf4ff;
+            --bg-b: #f7fcf5;
+            --card: rgba(255, 255, 255, 0.92);
+            --line: rgba(38, 74, 132, 0.12);
+            --text: #16314d;
+            --muted: #5f7085;
+            --accent: #0d74ff;
+            --accent-2: #18a5a7;
+            --shadow: 0 24px 60px rgba(17, 50, 91, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(13, 116, 255, 0.16), transparent 28%),
+                radial-gradient(circle at bottom right, rgba(24, 165, 167, 0.16), transparent 30%),
+                linear-gradient(135deg, var(--bg-a), var(--bg-b));
+        }
+
+        .box {
+            width: min(100%, 460px);
+            padding: 28px;
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            background: var(--card);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            font-size: 28px;
+            line-height: 1.15;
+            text-align: center;
+            color: var(--accent);
+        }
+
+        .subtitle {
+            margin: 0 0 24px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .input-group {
+            margin-bottom: 14px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid rgba(13, 116, 255, 0.16);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.88);
+            color: var(--text);
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        input:focus {
+            border-color: rgba(13, 116, 255, 0.4);
+            box-shadow: 0 0 0 4px rgba(13, 116, 255, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 22px;
+            border-radius: 20px;
+            color: #fff;
+            text-align: center;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: 0 18px 40px rgba(13, 116, 255, 0.28);
+        }
+
+        .result-label {
+            font-size: 12px;
+            opacity: 0.84;
+            letter-spacing: 0.08em;
+        }
+
+        .res-num {
+            margin-top: 8px;
+            font-size: clamp(38px, 10vw, 52px);
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .stat-card {
+            padding: 14px 12px;
+            border: 1px solid rgba(13, 116, 255, 0.12);
+            border-radius: 16px;
+            background: rgba(247, 251, 255, 0.92);
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .stat-value {
+            margin-top: 6px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .footer {
+            margin-top: 18px;
+            font-size: 11px;
+            line-height: 1.6;
+            color: var(--muted);
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <main class="box">
+        <h1>会心率精密计算</h1>
+        <p class="subtitle">精密会心计算器 v31.1</p>
+
+        <div class="input-group">
+            <label for="crit">我的会心面板</label>
+            <input type="number" id="crit" value="27823" oninput="calc()">
+        </div>
+
+        <div class="input-group">
+            <label for="res">目标会抗（如 20031）</label>
+            <input type="number" id="res" value="18788" oninput="calc()">
+        </div>
+
+        <section class="result" aria-live="polite">
+            <div class="result-label">预测实战爆率</div>
+            <div class="res-num" id="rate">57.7%</div>
+        </section>
+
+        <section class="stats">
+            <div class="stat-card">
+                <div class="stat-label">当前差值 Δ</div>
+                <div class="stat-value" id="diff">9035</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">每 100 点边际收益</div>
+                <div class="stat-value" id="efficiency">0.297%</div>
+            </div>
+        </section>
+
+        <div class="footer">
+            当前差值以实战模型推算，低于最小值按 5.0% 处理，高于最大值按 70.6% 封顶
+        </div>
+    </main>
+
+    <script>
+        const rawData = [
+            [408, 5.0], [454, 5.5], [944, 10.9], [1068, 12.2], [1558, 17.0],
+            [1811, 18.4], [4831, 40.2], [5321, 42.8], [5828, 45.2], [6318, 47.5],
+            [6548, 48.5], [7038, 50.5], [7452, 52.1], [7792, 53.4], [7942, 53.9],
+            [8282, 55.2], [9035, 57.7], [9298, 58.5], [9819, 60.0], [10088, 60.8],
+            [10573, 62.2], [10836, 62.9], [11063, 63.5], [11239, 63.9], [11679, 65.0],
+            [11729, 65.1], [12169, 66.1], [12573, 67.1], [13063, 68.1], [14305, 70.6]
+        ];
+
+        function buildNaturalSpline(points) {
+            const x = points.map((point) => point[0]);
+            const y = points.map((point) => point[1]);
+            const n = x.length;
+            const y2 = new Array(n).fill(0);
+            const u = new Array(n - 1).fill(0);
+
+            for (let i = 1; i < n - 1; i += 1) {
+                const sig = (x[i] - x[i - 1]) / (x[i + 1] - x[i - 1]);
+                const p = sig * y2[i - 1] + 2;
+                y2[i] = (sig - 1) / p;
+
+                const slopeNext = (y[i + 1] - y[i]) / (x[i + 1] - x[i]);
+                const slopePrev = (y[i] - y[i - 1]) / (x[i] - x[i - 1]);
+                u[i] = (6 * (slopeNext - slopePrev) / (x[i + 1] - x[i - 1]) - sig * u[i - 1]) / p;
+            }
+
+            for (let k = n - 2; k >= 0; k -= 1) {
+                y2[k] = y2[k] * y2[k + 1] + u[k];
+            }
+
+            return { x, y, y2 };
+        }
+
+        const spline = buildNaturalSpline(rawData);
+
+        function evaluateSpline(value) {
+            const { x, y, y2 } = spline;
+            const n = x.length;
+
+            if (value <= x[0]) {
+                return y[0];
+            }
+
+            if (value >= x[n - 1]) {
+                return y[n - 1];
+            }
+
+            let low = 0;
+            let high = n - 1;
+
+            while (high - low > 1) {
+                const mid = Math.floor((high + low) / 2);
+                if (x[mid] > value) {
+                    high = mid;
+                } else {
+                    low = mid;
+                }
+            }
+
+            const h = x[high] - x[low];
+            const a = (x[high] - value) / h;
+            const b = (value - x[low]) / h;
+
+            return (
+                a * y[low] +
+                b * y[high] +
+                (((a * a * a) - a) * y2[low] + ((b * b * b) - b) * y2[high]) * (h * h) / 6
+            );
+        }
+
+        function calc() {
+            const crit = Number.parseFloat(document.getElementById("crit").value) || 0;
+            const resist = Number.parseFloat(document.getElementById("res").value) || 0;
+            const diff = crit - resist;
+
+            const rate = evaluateSpline(diff);
+            const nextRate = evaluateSpline(diff + 0.1);
+            const efficiency = ((nextRate - rate) / 0.1) * 100;
+
+            document.getElementById("rate").innerText = `${rate.toFixed(2)}%`;
+            document.getElementById("diff").innerText = String(Math.round(diff));
+            document.getElementById("efficiency").innerText = `${efficiency.toFixed(3)}%`;
+        }
+
+        calc();
+
+        document.addEventListener("contextmenu", (event) => {
+            event.preventDefault();
+        });
+
+        document.addEventListener("keydown", (event) => {
+            const key = event.key.toLowerCase();
+            const blocked =
+                key === "f12" ||
+                (event.ctrlKey && event.shiftKey && ["i", "j", "c"].includes(key)) ||
+                (event.ctrlKey && ["u", "s"].includes(key));
+
+            if (blocked) {
+                event.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
